@@ -52,6 +52,7 @@ class ResumeRepositoryTest {
         resume.setEducation("B.Tech");
         resume.setSkills(skills);
         resume.setExperience("Backend engineering");
+        resume.setProjects("Resume Builder Project");
         return resume;
     }
 }

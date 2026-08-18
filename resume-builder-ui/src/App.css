@@ -1,38 +1,208 @@
-.App {
+/* =========================================
+   PROFESSIONAL RESUME PAPER
+========================================= */
+
+.resume-paper {
+  background: white;
+  color: #111;
+  max-width: 850px;
+  min-height: 1000px;
+  margin: 0 auto;
+  padding: 50px 60px;
+
+  font-family:
+    "Times New Roman",
+    Times,
+    serif;
+
+  line-height: 1.45;
+
+  box-shadow:
+    0 4px 20px rgba(0, 0, 0, 0.12);
+
+  border: 1px solid #ddd;
+}
+
+
+/* =========================================
+   RESUME NAME
+========================================= */
+
+.resume-paper .resume-name {
   text-align: center;
+
+  font-size: 30px;
+
+  font-weight: bold;
+
+  margin-bottom: 10px;
+
+  color: #111;
+
+  border-bottom: none;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+
+/* =========================================
+   RESUME SECTIONS
+========================================= */
+
+.resume-paper .resume-section {
+  font-size: 17px;
+
+  font-weight: bold;
+
+  text-transform: uppercase;
+
+  letter-spacing: 0.5px;
+
+  margin-top: 22px;
+
+  margin-bottom: 8px;
+
+  padding-bottom: 3px;
+
+  color: #111;
+
+  border-bottom: 1.5px solid #111;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
+
+/* =========================================
+   SUBSECTIONS
+========================================= */
+
+.resume-paper .resume-subsection {
+  font-size: 15px;
+
+  font-weight: bold;
+
+  margin-top: 12px;
+
+  margin-bottom: 5px;
+
+  color: #111;
+}
+
+
+/* =========================================
+   PARAGRAPHS
+========================================= */
+
+.resume-paper .resume-paragraph {
+  font-size: 14px;
+
+  margin-top: 4px;
+
+  margin-bottom: 8px;
+
+  color: #222;
+}
+
+
+/* =========================================
+   BULLET POINTS
+========================================= */
+
+.resume-paper .resume-list {
+  margin-top: 5px;
+
+  margin-bottom: 10px;
+
+  padding-left: 22px;
+}
+
+
+.resume-paper .resume-list li {
+  font-size: 14px;
+
+  margin-bottom: 4px;
+
+  color: #222;
+}
+
+
+/* =========================================
+   LINKS
+========================================= */
+
+.resume-paper a {
+  color: #111;
+
+  text-decoration: none;
+}
+
+
+/* =========================================
+   BOLD TEXT
+========================================= */
+
+.resume-paper strong {
+  font-weight: 700;
+}
+
+
+/* =========================================
+   ATS ANALYSIS
+========================================= */
+
+.analysis-container {
+  background: #f8f9fa;
+
+  padding: 20px;
+
+  border-radius: 8px;
+
+  max-height: 400px;
+
+  overflow-y: auto;
+
+  line-height: 1.6;
+}
+
+
+/* =========================================
+   COVER LETTER
+========================================= */
+
+.cover-letter-container {
+  background: #fffdf5;
+
+  padding: 25px;
+
+  border-radius: 8px;
+
+  line-height: 1.7;
+
+  max-height: 500px;
+
+  overflow-y: auto;
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 768px) {
+
+  .resume-paper {
+    padding: 30px 25px;
+
+    min-height: auto;
   }
-}
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
-}
-
-.App-link {
-  color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+  .resume-paper .resume-name {
+    font-size: 24px;
   }
-  to {
-    transform: rotate(360deg);
+
+  .resume-paper .resume-section {
+    font-size: 15px;
   }
+
+  .resume-paper .resume-paragraph,
+  .resume-paper .resume-list li {
+    font-size: 13px;
+  }
+
 }

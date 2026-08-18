@@ -1,22 +1,27 @@
 spring:
-  profiles:
-    active: dev
+  application:
+    name: ai-resume-builder
 
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
-    management:
-      endpoints:
-        web:
-          exposure:
-            include: health,info,metrics,env
 
-      endpoint:
-        health:
-          show-details: always
+jwt:
+  secret: ${JWT_SECRET:local-development-secret-change-this-123456}
+  expiration: ${JWT_EXPIRATION:86400000}
 
-    info:
-      app:
-        name: AI Resume Builder
-        version: 1.0.0
-        developer: Manoj Panda
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+  endpoint:
+    health:
+      show-details: when-authorized
+
+info:
+  app:
+    name: AI Resume Builder
+    version: 1.0.0
+    developer: Manoj Panda

@@ -1,43 +1,121 @@
 package com.manoj.resumebuilder.jwt;
 
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.security.Key;
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.function.Function;
 
 @Component
 public class JwtUtil {
 
-    private static final String SECRET =
-            "mySecretKeyForJwtAuthentication12345678901234567890";
+    private final SecretKey secretKey;
+    private final long expiration;
 
-    private final Key key = Keys.hmacShaKeyFor(SECRET.getBytes());
+    public JwtUtil(
+            @Value("${jwt.secret}") String secret,
+            @Value("${jwt.expiration:86400000}") long expiration) {
+
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must be configured"
+            );
+        }
+
+        if (secret.length() < 32) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must contain at least 32 characters"
+            );
+        }
+
+        this.secretKey = Keys.hmacShaKeyFor(
+                secret.getBytes(StandardCharsets.UTF_8)
+        );
+
+        this.expiration = expiration;
+    }
 
     public String generateToken(String email) {
+
+        Date now = new Date();
+
+        Date expiry = new Date(
+                now.getTime() + expiration
+        );
+
         return Jwts.builder()
                 .setSubject(email)
-                .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 86400000))
-                .signWith(key, SignatureAlgorithm.HS256)
+                .setIssuedAt(now)
+                .setExpiration(expiry)
+                .signWith(
+                        secretKey,
+                        SignatureAlgorithm.HS256
+                )
                 .compact();
     }
 
     public String extractEmail(String token) {
-        Claims claims = Jwts.parserBuilder()
-                .setSigningKey(key)
+        return extractClaim(
+                token,
+                Claims::getSubject
+        );
+    }
+
+    public Date extractExpiration(String token) {
+        return extractClaim(
+                token,
+                Claims::getExpiration
+        );
+    }
+
+    public <T> T extractClaim(
+            String token,
+            Function<Claims, T> claimsResolver) {
+
+        Claims claims = extractAllClaims(token);
+
+        return claimsResolver.apply(claims);
+    }
+
+    private Claims extractAllClaims(String token) {
+
+        return Jwts.parserBuilder()
+                .setSigningKey(secretKey)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
-
-        return claims.getSubject();
     }
 
-    public boolean validateToken(String token, String email) {
-        return extractEmail(token).equals(email);
+    public boolean isTokenExpired(String token) {
+
+        Date expirationDate =
+                extractExpiration(token);
+
+        return expirationDate.before(new Date());
+    }
+
+    public boolean validateToken(
+            String token,
+            String email) {
+
+        try {
+
+            String extractedEmail =
+                    extractEmail(token);
+
+            return extractedEmail.equals(email)
+                    && !isTokenExpired(token);
+
+        } catch (Exception ex) {
+
+            return false;
+        }
     }
 }

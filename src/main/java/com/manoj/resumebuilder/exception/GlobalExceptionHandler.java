@@ -10,6 +10,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -110,6 +111,20 @@ public class GlobalExceptionHandler {
         return build(
                 HttpStatus.BAD_GATEWAY,
                 ex.getMessage(),
+                request,
+                null);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleUnreadableMessage(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+
+        log.warn("Malformed request body: {}", ex.getMessage());
+
+        return build(
+                HttpStatus.BAD_REQUEST,
+                "Malformed JSON request body",
                 request,
                 null);
     }

@@ -4,13 +4,19 @@ import com.manoj.resumebuilder.dto.request.ResumeRequest;
 import com.manoj.resumebuilder.dto.response.MessageResponse;
 import com.manoj.resumebuilder.dto.response.ResumeResponse;
 import com.manoj.resumebuilder.service.ResumeService;
+
 import jakarta.validation.Valid;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
+import org.springframework.web.bind.annotation.*;
+import org.springdoc.core.annotations.ParameterObject;
 @RestController
 @RequestMapping("/api/resumes")
 public class ResumeController {
@@ -24,9 +30,7 @@ public class ResumeController {
     @PostMapping
     public ResponseEntity<ResumeResponse> saveResume(
             @Valid @RequestBody ResumeRequest request) {
-        System.out.println("========== SAVE RESUME ==========");
-        System.out.println("Projects: " + request.getProjects());
-        System.out.println("Generated Resume: " + request.getGeneratedResume());
+
         ResumeResponse response = service.saveResume(request);
 
         return ResponseEntity
@@ -44,6 +48,12 @@ public class ResumeController {
     @GetMapping
     public ResponseEntity<Page<ResumeResponse>> getAllResumes(
             @RequestParam(required = false) String search,
+            @ParameterObject
+            @PageableDefault(
+                    size = 10,
+                    sort = "id",
+                    direction = Sort.Direction.ASC
+            )
             Pageable pageable) {
 
         return ResponseEntity.ok(service.getResumes(search, pageable));
@@ -67,5 +77,4 @@ public class ResumeController {
                 new MessageResponse("Resume deleted successfully")
         );
     }
-
 }

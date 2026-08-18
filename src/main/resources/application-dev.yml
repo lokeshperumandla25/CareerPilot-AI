@@ -1,17 +1,17 @@
 spring:
   datasource:
-    url: ${DB_URL}
-    username: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
+    url: ${DB_URL:jdbc:mysql://localhost:3306/resume_db}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
 
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
 
 jwt:
-  secret: my-super-secret-jwt-key-123456789
-  expiration: 86400000
+  secret: ${JWT_SECRET:local-development-secret-change-this-123456}
+  expiration: ${JWT_EXPIRATION:86400000}
