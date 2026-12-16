@@ -1,3 +1,4 @@
+
 package com.manoj.resumebuilder.controller;
 
 import com.manoj.resumebuilder.dto.request.ResumeRequest;
@@ -14,9 +15,10 @@ import org.springframework.data.web.PageableDefault;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springdoc.core.annotations.ParameterObject;
+
 @RestController
 @RequestMapping("/api/resumes")
 public class ResumeController {
@@ -29,9 +31,11 @@ public class ResumeController {
 
     @PostMapping
     public ResponseEntity<ResumeResponse> saveResume(
-            @Valid @RequestBody ResumeRequest request) {
+            @Valid @RequestBody ResumeRequest request,
+            Authentication authentication) {
 
-        ResumeResponse response = service.saveResume(request);
+        ResumeResponse response =
+                service.saveResume(request, authentication.getName());
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -40,9 +44,12 @@ public class ResumeController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ResumeResponse> getResumeById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        return ResponseEntity.ok(service.getResumeById(id));
+        return ResponseEntity.ok(
+                service.getResumeById(id, authentication.getName())
+        );
     }
 
     @GetMapping
@@ -54,24 +61,35 @@ public class ResumeController {
                     sort = "id",
                     direction = Sort.Direction.ASC
             )
-            Pageable pageable) {
+            Pageable pageable,
+            Authentication authentication) {
 
-        return ResponseEntity.ok(service.getResumes(search, pageable));
+        return ResponseEntity.ok(
+                service.getResumes(
+                        search,
+                        authentication.getName(),
+                        pageable
+                )
+        );
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ResumeResponse> updateResume(
             @PathVariable Long id,
-            @Valid @RequestBody ResumeRequest request) {
+            @Valid @RequestBody ResumeRequest request,
+            Authentication authentication) {
 
-        return ResponseEntity.ok(service.updateResume(id, request));
+        return ResponseEntity.ok(
+                service.updateResume(id, request, authentication.getName())
+        );
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<MessageResponse> deleteResume(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        service.deleteResume(id);
+        service.deleteResume(id, authentication.getName());
 
         return ResponseEntity.ok(
                 new MessageResponse("Resume deleted successfully")

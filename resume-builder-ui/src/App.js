@@ -9,6 +9,7 @@ import ResumeHistory from "./pages/ResumeHistory";
 import ResumeDetails from "./pages/ResumeDetails";
 import EditResume from "./pages/EditResume";
 import Dashboard from "./pages/Dashboard";
+import UploadedResumes from "./pages/UploadedResumes";
 
 function App() {
   return (
@@ -24,6 +25,16 @@ function App() {
         element={
           <ProtectedRoute>
             <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Uploaded Resumes */}
+      <Route
+        path="/uploaded-resumes"
+        element={
+          <ProtectedRoute>
+            <UploadedResumes />
           </ProtectedRoute>
         }
       />

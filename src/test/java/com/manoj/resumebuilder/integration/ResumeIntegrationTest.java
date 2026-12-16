@@ -1,7 +1,27 @@
+
 package com.manoj.resumebuilder.integration;
 
+import com.manoj.resumebuilder.dto.response.UploadedResumeResponse;
+
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+
 import com.manoj.resumebuilder.ResumeBuilderApplication;
+import com.manoj.resumebuilder.dto.request.LoginRequest;
+import com.manoj.resumebuilder.dto.request.RegisterRequest;
 import com.manoj.resumebuilder.dto.request.ResumeRequest;
+import com.manoj.resumebuilder.dto.response.AuthResponse;
+import com.manoj.resumebuilder.dto.response.ResumeResponse;
 
 import org.junit.jupiter.api.Test;
 
@@ -9,15 +29,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.*;
 
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(
@@ -41,33 +60,361 @@ class ResumeIntegrationTest {
     private TestRestTemplate restTemplate;
 
     @Test
-    void shouldCreateResume() {
+    void shouldEnforceResumeOwnership() {
 
-        ResumeRequest request = new ResumeRequest();
+        String baseUrl = "http://localhost:" + port;
 
-        request.setName("Manoj Panda");
-        request.setEmail("manoj@example.com");
-        request.setPhone("9876543210");
-        request.setEducation("B.Tech");
-        request.setSkills("Java, Spring Boot");
-        request.setExperience("4 Years");
-        request.setProjects("AI Resume Builder, E-commerce Application");
+        // Register and authenticate User A
+        String tokenA = registerAndLogin(
+                "usera@example.com",
+                "User A"
+        );
 
+        // Register and authenticate User B
+        String tokenB = registerAndLogin(
+                "userb@example.com",
+                "User B"
+        );
 
+        // User A creates a resume
+        HttpEntity<ResumeRequest> createRequest =
+                new HttpEntity<>(createResumeRequest(), headers(tokenA));
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-
-        HttpEntity<ResumeRequest> entity =
-                new HttpEntity<>(request, headers);
-
-        ResponseEntity<String> response =
+        ResponseEntity<ResumeResponse> createResponse =
                 restTemplate.postForEntity(
-                        "http://localhost:" + port + "/api/resumes",
-                        entity,
+                        baseUrl + "/api/resumes",
+                        createRequest,
+                        ResumeResponse.class
+                );
+
+        assertEquals(
+                HttpStatus.CREATED,
+                createResponse.getStatusCode(),
+                "User A should be able to create a resume"
+        );
+
+        assertNotNull(createResponse.getBody());
+
+        Long resumeId = createResponse.getBody().getId();
+        assertNotNull(resumeId);
+
+        String resumeUrl = baseUrl + "/api/resumes/" + resumeId;
+
+        // User A can retrieve their own resume
+        ResponseEntity<ResumeResponse> ownerResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        ResumeResponse.class
+                );
+
+        assertEquals(HttpStatus.OK, ownerResponse.getStatusCode());
+
+        // User B cannot retrieve User A's resume
+        ResponseEntity<String> otherUserGetResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenB)),
                         String.class
                 );
 
-        assertTrue(response.getStatusCode().is2xxSuccessful());
+        assertEquals(HttpStatus.NOT_FOUND, otherUserGetResponse.getStatusCode());
+
+        // User B cannot update User A's resume
+        HttpEntity<ResumeRequest> updateRequest =
+                new HttpEntity<>(createResumeRequest(), headers(tokenB));
+
+        ResponseEntity<String> updateResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.PUT,
+                        updateRequest,
+                        String.class
+                );
+
+        assertEquals(HttpStatus.NOT_FOUND, updateResponse.getStatusCode());
+
+        // User B cannot delete User A's resume
+        ResponseEntity<String> deleteResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.DELETE,
+                        new HttpEntity<>(headers(tokenB)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.NOT_FOUND, deleteResponse.getStatusCode());
+
+        // Confirm User A's resume still exists after User B's attempts
+        ResponseEntity<ResumeResponse> finalOwnerResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        ResumeResponse.class
+                );
+
+        assertEquals(HttpStatus.OK, finalOwnerResponse.getStatusCode());
+        assertEquals(resumeId, finalOwnerResponse.getBody().getId());
+    }
+
+    @Test
+    void shouldHandleUploadedResumeLifecycleAndEnforceOwnership()
+            throws IOException {
+
+        String baseUrl = "http://localhost:" + port
+                + "/api/uploaded-resumes";
+
+        String tokenA = registerAndLogin(
+                "uploadusera@example.com",
+                "Upload User A"
+        );
+
+        String tokenB = registerAndLogin(
+                "uploaduserb@example.com",
+                "Upload User B"
+        );
+
+        // Generate a valid PDF
+        byte[] pdfBytes;
+
+        try (PDDocument document = new PDDocument();
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+
+            document.addPage(new PDPage());
+
+            try (PDPageContentStream content =
+                         new PDPageContentStream(document,
+                                 document.getPage(0))) {
+
+                content.beginText();
+                content.setFont(
+                        new PDType1Font(Standard14Fonts.FontName.HELVETICA),
+                        12
+                );
+                content.newLineAtOffset(50, 700);
+                content.showText("Java Spring Boot MySQL");
+                content.endText();
+            }
+
+            document.save(output);
+            pdfBytes = output.toByteArray();
+        }
+
+     // Requests without JWT must be rejected
+        ResponseEntity<String> unauthenticatedResponse =
+                restTemplate.getForEntity(
+                        baseUrl,
+                        String.class
+                );
+
+        assertTrue(
+                unauthenticatedResponse.getStatusCode() == HttpStatus.UNAUTHORIZED
+                        || unauthenticatedResponse.getStatusCode() == HttpStatus.FORBIDDEN,
+                "Unauthenticated requests must be rejected"
+        );
+
+        // Upload as User A
+        HttpHeaders uploadHeaders = new HttpHeaders();
+        uploadHeaders.setBearerAuth(tokenA);
+        uploadHeaders.setContentType(MediaType.MULTIPART_FORM_DATA);
+
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+
+        body.add("file", new ByteArrayResource(pdfBytes) {
+            @Override
+            public String getFilename() {
+                return "integration-resume.pdf";
+            }
+        });
+
+        ResponseEntity<UploadedResumeResponse> uploadResponse =
+                restTemplate.postForEntity(
+                        baseUrl,
+                        new HttpEntity<>(body, uploadHeaders),
+                        UploadedResumeResponse.class
+                );
+
+        assertEquals(HttpStatus.CREATED, uploadResponse.getStatusCode());
+        assertNotNull(uploadResponse.getBody());
+
+        Long resumeId = uploadResponse.getBody().getId();
+        assertNotNull(resumeId);
+
+        String resumeUrl = baseUrl + "/" + resumeId;
+
+        // User A can retrieve metadata
+        ResponseEntity<UploadedResumeResponse> metadataResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        UploadedResumeResponse.class
+                );
+
+        assertEquals(HttpStatus.OK, metadataResponse.getStatusCode());
+        assertEquals(
+                "integration-resume.pdf",
+                metadataResponse.getBody().getOriginalFilename()
+        );
+
+     // User A can list their uploaded resumes
+        ResponseEntity<String> listResponse =
+                restTemplate.exchange(
+                        baseUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.OK, listResponse.getStatusCode());
+        assertNotNull(listResponse.getBody());
+        assertTrue(listResponse.getBody().contains("integration-resume.pdf"));
+
+        // User B cannot see User A's uploaded resume
+        ResponseEntity<String> userBListResponse =
+                restTemplate.exchange(
+                        baseUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenB)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.OK, userBListResponse.getStatusCode());
+        assertFalse(userBListResponse.getBody().contains("integration-resume.pdf"));
+
+        // User A can download the PDF
+        ResponseEntity<byte[]> downloadResponse =
+                restTemplate.exchange(
+                        resumeUrl + "/download",
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        byte[].class
+                );
+
+        assertEquals(HttpStatus.OK, downloadResponse.getStatusCode());
+        assertArrayEquals(pdfBytes, downloadResponse.getBody());
+
+        assertTrue(
+                downloadResponse.getHeaders()
+                        .getFirst(HttpHeaders.CONTENT_DISPOSITION)
+                        .contains("integration-resume.pdf")
+        );
+
+        // User B cannot download User A's resume
+        ResponseEntity<String> unauthorizedDownload =
+                restTemplate.exchange(
+                        resumeUrl + "/download",
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenB)),
+                        String.class
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                unauthorizedDownload.getStatusCode()
+        );
+
+        // User B cannot delete User A's resume
+        ResponseEntity<String> unauthorizedDelete =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.DELETE,
+                        new HttpEntity<>(headers(tokenB)),
+                        String.class
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                unauthorizedDelete.getStatusCode()
+        );
+
+        // User A can delete their own resume
+        ResponseEntity<Void> deleteResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.DELETE,
+                        new HttpEntity<>(headers(tokenA)),
+                        Void.class
+                );
+
+        assertEquals(HttpStatus.NO_CONTENT, deleteResponse.getStatusCode());
+
+        // Confirm the deleted resume is no longer accessible
+        ResponseEntity<String> finalResponse =
+                restTemplate.exchange(
+                        resumeUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.NOT_FOUND, finalResponse.getStatusCode());
+    }
+
+    private String registerAndLogin(String email, String name) {
+
+        RegisterRequest registerRequest = new RegisterRequest();
+        registerRequest.setName(name);
+        registerRequest.setEmail(email);
+        registerRequest.setPassword("Password@123");
+
+        ResponseEntity<String> registerResponse =
+                restTemplate.postForEntity(
+                        "http://localhost:" + port + "/auth/register",
+                        registerRequest,
+                        String.class
+                );
+
+        assertTrue(
+                registerResponse.getStatusCode().is2xxSuccessful(),
+                "Registration failed for " + email
+        );
+
+        LoginRequest loginRequest = new LoginRequest();
+        loginRequest.setEmail(email);
+        loginRequest.setPassword("Password@123");
+
+        ResponseEntity<AuthResponse> loginResponse =
+                restTemplate.postForEntity(
+                        "http://localhost:" + port + "/auth/login",
+                        loginRequest,
+                        AuthResponse.class
+                );
+
+        assertTrue(
+                loginResponse.getStatusCode().is2xxSuccessful(),
+                "Login failed for " + email
+        );
+
+        assertNotNull(loginResponse.getBody());
+
+        return loginResponse.getBody().getToken();
+    }
+
+    private ResumeRequest createResumeRequest() {
+
+        ResumeRequest request = new ResumeRequest();
+
+        request.setName("Test Candidate");
+        request.setEmail("candidate@example.com");
+        request.setPhone("9876543210");
+        request.setEducation("MCA");
+        request.setSkills("Java, Spring Boot, MySQL");
+        request.setExperience("Fresher");
+        request.setProjects("CareerPilot AI");
+
+        return request;
+    }
+
+    private HttpHeaders headers(String token) {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(token);
+
+        return headers;
     }
 }

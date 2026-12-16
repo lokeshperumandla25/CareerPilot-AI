@@ -118,11 +118,6 @@ public class SecurityConfig {
                                 "/pdf/**"
                         ).permitAll()
 
-                        // Resume APIs
-                        .requestMatchers(
-                                "/api/resumes/**"
-                        ).permitAll()
-
                         // Swagger
                         .requestMatchers(
                                 "/swagger-ui/**",

@@ -93,3 +93,8 @@ output/
 app.log
 h.json
 v.json
+
+####################################
+# Uploaded Resume Documents
+####################################
+/uploads/

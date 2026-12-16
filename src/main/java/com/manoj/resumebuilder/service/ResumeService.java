@@ -7,16 +7,17 @@ import org.springframework.data.domain.Pageable;
 
 public interface ResumeService {
 
+    ResumeResponse saveResume(ResumeRequest request, String email);
 
-    ResumeResponse saveResume(ResumeRequest request);
+    ResumeResponse getResumeById(Long id, String email);
 
+    Page<ResumeResponse> getResumes(
+            String keyword,
+            String email,
+            Pageable pageable
+    );
 
-    ResumeResponse getResumeById(Long id);
+    ResumeResponse updateResume(Long id, ResumeRequest request, String email);
 
-    Page<ResumeResponse> getResumes(String keyword, Pageable pageable);
-
-    ResumeResponse updateResume(Long id, ResumeRequest request);
-
-    void deleteResume(Long id);
-
+    void deleteResume(Long id, String email);
 }

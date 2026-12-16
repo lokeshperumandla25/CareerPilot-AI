@@ -13,19 +13,23 @@ import java.util.Optional;
 @Repository
 public interface ResumeRepository extends JpaRepository<Resume, Long> {
 
+    Optional<Resume> findByIdAndUserEmail(Long id, String email);
+
+    Page<Resume> findAllByUserEmail(String email, Pageable pageable);
+
     @Query("""
             SELECT r
             FROM Resume r
-            WHERE LOWER(r.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(r.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
-               OR LOWER(r.skills) LIKE LOWER(CONCAT('%', :keyword, '%'))
+            WHERE r.user.email = :email
+              AND (
+                    LOWER(r.name) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                 OR LOWER(r.email) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                 OR LOWER(r.skills) LIKE LOWER(CONCAT('%', :keyword, '%'))
+              )
             """)
-    Page<Resume> search(
+    Page<Resume> searchByUser(
             @Param("keyword") String keyword,
+            @Param("email") String email,
             Pageable pageable
     );
-
-    Optional<Resume> findByEmail(String email);
-
-    boolean existsByEmail(String email);
 }

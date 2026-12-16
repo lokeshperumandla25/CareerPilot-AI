@@ -35,7 +35,7 @@ function Dashboard() {
     <div className="container mt-5">
 
       <h2 className="text-primary mb-4">
-        📊 AI Resume Builder Dashboard
+        ðŸ“Š AI Resume Builder Dashboard
       </h2>
 
       <div className="row">
@@ -73,30 +73,36 @@ function Dashboard() {
           className="btn btn-primary"
           onClick={() => navigate("/")}
         >
-          📝 Resume Builder
+          ðŸ“ Resume Builder
         </button>
 
         <button
           className="btn btn-success"
           onClick={() => navigate("/resumes")}
         >
-          📄 My Resumes
+          ðŸ“„ My Resumes
         </button>
 
         <button
           className="btn btn-info"
           onClick={() => navigate("/history")}
         >
-          🕒 Resume History
+          ðŸ•’ Resume History
         </button>
 
         <button
           className="btn btn-warning"
           onClick={loadDashboard}
         >
-          🔄 Refresh
+          ðŸ”„ Refresh
         </button>
 
+        <button
+          className="btn btn-outline-primary"
+          onClick={() => navigate("/uploaded-resumes")}
+        >
+          Uploaded Resumes
+        </button>
         <button
           className="btn btn-danger"
           onClick={() => {
@@ -104,7 +110,7 @@ function Dashboard() {
             window.location.href = "/login";
           }}
         >
-          🚪 Logout
+          ðŸšª Logout
         </button>
 
       </div>
