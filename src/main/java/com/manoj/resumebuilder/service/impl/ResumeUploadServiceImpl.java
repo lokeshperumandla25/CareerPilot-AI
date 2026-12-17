@@ -173,6 +173,31 @@ public class ResumeUploadServiceImpl implements ResumeUploadService {
         return toResponse(uploadedResume);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public String getExtractedResumeText(Long id, String email) {
+
+        UploadedResume uploadedResume =
+                uploadedResumeRepository
+                        .findByIdAndUserEmail(id, email)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Uploaded resume not found"));
+
+        if (uploadedResume.getStatus() != UploadedResumeStatus.PARSED) {
+            throw new IllegalStateException(
+                    "Resume has not been parsed successfully");
+        }
+
+        String extractedText = uploadedResume.getExtractedText();
+
+        if (extractedText == null || extractedText.isBlank()) {
+            throw new IllegalStateException(
+                    "Extracted resume text is unavailable");
+        }
+
+        return extractedText;
+    }
     private UploadedResumeResponse toResponse(
             UploadedResume uploadedResume) {
 

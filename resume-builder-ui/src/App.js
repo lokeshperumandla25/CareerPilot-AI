@@ -10,16 +10,15 @@ import ResumeDetails from "./pages/ResumeDetails";
 import EditResume from "./pages/EditResume";
 import Dashboard from "./pages/Dashboard";
 import UploadedResumes from "./pages/UploadedResumes";
+import JobDescriptions from "./pages/JobDescriptions";
+import ResumeMatching from "./pages/ResumeMatching";
 
 function App() {
   return (
     <Routes>
-
-      {/* Public Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Dashboard */}
       <Route
         path="/dashboard"
         element={
@@ -29,7 +28,6 @@ function App() {
         }
       />
 
-      {/* Uploaded Resumes */}
       <Route
         path="/uploaded-resumes"
         element={
@@ -39,7 +37,24 @@ function App() {
         }
       />
 
-      {/* Resume Builder */}
+      <Route
+        path="/job-descriptions"
+        element={
+          <ProtectedRoute>
+            <JobDescriptions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/resume-matching"
+        element={
+          <ProtectedRoute>
+            <ResumeMatching />
+          </ProtectedRoute>
+        }
+      />
+
+
       <Route
         path="/"
         element={
@@ -49,7 +64,6 @@ function App() {
         }
       />
 
-      {/* Resume History */}
       <Route
         path="/history"
         element={
@@ -59,7 +73,6 @@ function App() {
         }
       />
 
-      {/* My Resumes */}
       <Route
         path="/resumes"
         element={
@@ -69,7 +82,6 @@ function App() {
         }
       />
 
-      {/* View Resume Details */}
       <Route
         path="/resumes/:id"
         element={
@@ -79,7 +91,6 @@ function App() {
         }
       />
 
-      {/* Edit Resume */}
       <Route
         path="/resumes/edit/:id"
         element={
@@ -89,9 +100,7 @@ function App() {
         }
       />
 
-      {/* Redirect Unknown Routes */}
       <Route path="*" element={<Navigate to="/" />} />
-
     </Routes>
   );
 }

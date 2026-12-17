@@ -1,8 +1,8 @@
 package com.manoj.resumebuilder.service;
 
 import com.manoj.resumebuilder.dto.response.UploadedResumeResponse;
-import com.manoj.resumebuilder.entity.UploadedResume;
 import com.manoj.resumebuilder.dto.response.UploadedResumeDownload;
+import com.manoj.resumebuilder.entity.UploadedResume;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,11 +16,11 @@ public interface ResumeUploadService {
             String email,
             Pageable pageable);
 
-    UploadedResumeResponse getUploadedResume(
-            Long id,
-            String email);
+    UploadedResumeResponse getUploadedResume(Long id, String email);
 
     UploadedResumeDownload downloadUploadedResume(Long id, String email);
+
+    String getExtractedResumeText(Long id, String email);
 
     void deleteUploadedResume(Long id, String email);
 }

@@ -20,182 +20,168 @@ import org.springframework.web.bind.annotation.RestController;
 @RateLimiter(name = "ai")
 public class AIController {
 
-    private final AIService aiService;
+	private final AIService aiService;
 
-    public AIController(AIService aiService) {
-        this.aiService = aiService;
-    }
+	public AIController(AIService aiService) {
+		this.aiService = aiService;
+	}
 
-    @PostMapping("/generate")
-    public ResponseEntity<AiResponse> generateResume(
-            @Valid @RequestBody ResumeRequest request) {
+	@PostMapping("/generate")
+	public ResponseEntity<AiResponse> generateResume(@Valid @RequestBody ResumeRequest request) {
 
-        String prompt = """
-                You are a Senior Resume Writer and ATS Optimization Specialist.
+		String prompt = """
+				You are a Senior Resume Writer and ATS Optimization Specialist.
 
-                Create a professional, ATS-friendly resume using ONLY the information
-                provided by the candidate.
+				Create a professional, ATS-friendly resume using ONLY the information
+				provided by the candidate.
 
-                IMPORTANT RULES:
-                - Do not invent companies, degrees, dates, achievements, skills, or experience.
-                - Do not add fake information.
-                - Improve wording professionally while preserving factual information.
-                - Use concise, achievement-oriented bullet points where appropriate.
-                - Keep the resume clean and professional.
-                - Return ONLY Markdown.
-                - Do not wrap the response in a code block.
-                - Do not include explanations before or after the resume.
+				IMPORTANT RULES:
+				- Do not invent companies, degrees, dates, achievements, skills, or experience.
+				- Do not add fake information.
+				- Improve wording professionally while preserving factual information.
+				- Use concise, achievement-oriented bullet points where appropriate.
+				- Keep the resume clean and professional.
+				- Return ONLY Markdown.
+				- Do not wrap the response in a code block.
+				- Do not include explanations before or after the resume.
 
-                Use exactly this structure:
+				Use exactly this structure:
 
-                # CANDIDATE NAME
+				# CANDIDATE NAME
 
-                Email | Phone
+				Email | Phone
 
-                ## PROFESSIONAL SUMMARY
+				## PROFESSIONAL SUMMARY
 
-                Write a concise professional summary based only on the supplied information.
+				Write a concise professional summary based only on the supplied information.
 
-                ## SKILLS
+				## SKILLS
 
-                - Skill
-                - Skill
-                - Skill
+				- Skill
+				- Skill
+				- Skill
 
-                ## EXPERIENCE
+				## EXPERIENCE
 
-                ### Job Title — Company
-                - Responsibility or achievement
-                - Responsibility or achievement
+				### Job Title — Company
+				- Responsibility or achievement
+				- Responsibility or achievement
 
-                ## PROJECTS
+				## PROJECTS
 
-                ### Project Name
-                - Project description
-                - Technologies and contributions
+				### Project Name
+				- Project description
+				- Technologies and contributions
 
-                ## EDUCATION
+				## EDUCATION
 
-                ### Degree — Institution
-                - Relevant details
+				### Degree — Institution
+				- Relevant details
 
-                Candidate Information:
+				Candidate Information:
 
-                Name:
-                %s
+				Name:
+				%s
 
-                Email:
-                %s
+				Email:
+				%s
 
-                Phone:
-                %s
+				Phone:
+				%s
 
-                Education:
-                %s
+				Education:
+				%s
 
-                Skills:
-                %s
+				Skills:
+				%s
 
-                Experience:
-                %s
+				Experience:
+				%s
 
-                Projects:
-                %s
-                """.formatted(
-                request.getName(),
-                request.getEmail(),
-                request.getPhone(),
-                request.getEducation(),
-                request.getSkills(),
-                request.getExperience(),
-                request.getProjects()
-        );
+				Projects:
+				%s
+				""".formatted(request.getName(), request.getEmail(), request.getPhone(), request.getEducation(),
+				request.getSkills(), request.getExperience(), request.getProjects());
 
-        return ResponseEntity.ok(
-                new AiResponse(
-                        aiService.generateResume(prompt)
-                )
-        );
-    }
+		return ResponseEntity.ok(new AiResponse(aiService.generateResume(prompt)));
+	}
 
-    @PostMapping("/cover-letter")
-    public ResponseEntity<AiResponse> generateCoverLetter(
-            @Valid @RequestBody ResumeRequest request) {
+	@PostMapping("/cover-letter")
+	public ResponseEntity<AiResponse> generateCoverLetter(@Valid @RequestBody ResumeRequest request) {
 
-        String prompt = """
-                You are a professional career writer.
+		String jobTitle = request.getJobTitle() == null || request.getJobTitle().isBlank() ? "Not specified"
+				: request.getJobTitle();
 
-                Write a concise, professional, ATS-friendly one-page cover letter.
+		String companyName = request.getCompanyName() == null || request.getCompanyName().isBlank() ? "Not specified"
+				: request.getCompanyName();
 
-                IMPORTANT:
-                - Use only the information provided.
-                - Do not invent employers, qualifications, achievements, or experience.
-                - Make the writing professional and natural.
-                - Return ONLY the cover letter.
-                - Do not add explanations.
-                - Use normal paragraphs.
-                - Do not use a code block.
+		String jobDescription = request.getJobDescription() == null || request.getJobDescription().isBlank()
+				? "Not provided"
+				: request.getJobDescription();
 
-                Candidate Name:
-                %s
+		String prompt = """
+				You are an experienced professional career writer.
 
-                Email:
-                %s
+				Write a concise, professional, personalized cover letter
+				tailored to the target job and company.
 
-                Phone:
-                %s
+				IMPORTANT RULES:
+				- Use only the candidate information provided.
+				- Never invent qualifications, achievements, employers, or experience.
+				- Connect the candidate's actual skills and projects to the job requirements.
+				- If the candidate is a fresher, emphasize relevant education, skills, and projects.
+				- Do not claim experience the candidate does not have.
+				- Avoid generic statements and unnecessary repetition.
+				- Use professional, natural language.
+				- Keep the letter concise and suitable for one page.
+				- Return ONLY the cover letter.
+				- Do not include explanations or Markdown code blocks.
 
-                Education:
-                %s
+				Candidate Name:
+				%s
 
-                Skills:
-                %s
+				Email:
+				%s
 
-                Experience:
-                %s
+				Phone:
+				%s
 
-                Projects:
-                %s
-                """.formatted(
-                request.getName(),
-                request.getEmail(),
-                request.getPhone(),
-                request.getEducation(),
-                request.getSkills(),
-                request.getExperience(),
-                request.getProjects()
-        );
+				Education:
+				%s
 
-        return ResponseEntity.ok(
-                new AiResponse(
-                        aiService.generateCoverLetter(prompt)
-                )
-        );
-    }
+				Skills:
+				%s
 
-    @PostMapping("/analyze")
-    public ResponseEntity<AiResponse> analyzeResume(
-            @Valid @RequestBody AiTextRequest request) {
+				Experience:
+				%s
 
-        return ResponseEntity.ok(
-                new AiResponse(
-                        aiService.calculateATSScore(
-                                request.getContent()
-                        )
-                )
-        );
-    }
+				Projects:
+				%s
 
-    @PostMapping("/improve")
-    public ResponseEntity<AiResponse> improveResume(
-            @Valid @RequestBody AiTextRequest request) {
+				Target Job Title:
+				%s
 
-        return ResponseEntity.ok(
-                new AiResponse(
-                        aiService.improveResume(
-                                request.getContent()
-                        )
-                )
-        );
-    }
+				Target Company:
+				%s
+
+				Job Description:
+				%s
+				""".formatted(request.getName(), request.getEmail(), request.getPhone(), request.getEducation(),
+				request.getSkills(), request.getExperience(),
+				request.getProjects() == null ? "" : request.getProjects(), jobTitle, companyName, jobDescription);
+
+		return ResponseEntity.ok(new AiResponse(aiService.generateCoverLetter(prompt)));
+	}
+
+	@PostMapping("/analyze")
+	public ResponseEntity<AiResponse> analyzeResume(@Valid @RequestBody AiTextRequest request) {
+
+		return ResponseEntity.ok(new AiResponse(aiService.calculateATSScore(request.getContent())));
+	}
+
+	@PostMapping("/improve")
+	public ResponseEntity<AiResponse> improveResume(@Valid @RequestBody AiTextRequest request) {
+
+		return ResponseEntity.ok(new AiResponse(aiService.improveResume(request.getContent())));
+	}
 }

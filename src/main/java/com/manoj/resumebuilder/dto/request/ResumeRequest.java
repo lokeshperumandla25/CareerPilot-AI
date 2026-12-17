@@ -1,3 +1,4 @@
+
 package com.manoj.resumebuilder.dto.request;
 
 import jakarta.validation.constraints.Email;
@@ -36,6 +37,16 @@ public class ResumeRequest {
 
     @Size(max = 50000)
     private String generatedResume;
+
+    // Optional job-specific cover-letter information
+    @Size(max = 150)
+    private String jobTitle;
+
+    @Size(max = 150)
+    private String companyName;
+
+    @Size(max = 10000)
+    private String jobDescription;
 
     public ResumeRequest() {
     }
@@ -102,5 +113,29 @@ public class ResumeRequest {
 
     public void setGeneratedResume(String generatedResume) {
         this.generatedResume = generatedResume;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
+
+    public String getJobDescription() {
+        return jobDescription;
+    }
+
+    public void setJobDescription(String jobDescription) {
+        this.jobDescription = jobDescription;
     }
 }

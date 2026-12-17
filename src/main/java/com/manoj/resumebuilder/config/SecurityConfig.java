@@ -96,7 +96,7 @@ public class SecurityConfig {
                         ).permitAll()
 
                         .requestMatchers(
-                                "/actuator/**"
+                                "/actuator/health"
                         ).permitAll()
 
                         // Authentication
@@ -108,15 +108,7 @@ public class SecurityConfig {
                                 "/api/auth/**"
                         ).permitAll()
 
-                        // AI APIs
-                        .requestMatchers(
-                                "/api/ai/**"
-                        ).permitAll()
 
-                        // PDF APIs
-                        .requestMatchers(
-                                "/pdf/**"
-                        ).permitAll()
 
                         // Swagger
                         .requestMatchers(

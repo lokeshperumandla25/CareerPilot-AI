@@ -2,6 +2,8 @@
 package com.manoj.resumebuilder.integration;
 
 import com.manoj.resumebuilder.dto.response.UploadedResumeResponse;
+import com.manoj.resumebuilder.dto.request.JobDescriptionRequest;
+import com.manoj.resumebuilder.dto.response.JobDescriptionResponse;
 
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.util.LinkedMultiValueMap;
@@ -41,7 +43,11 @@ import static org.junit.jupiter.api.Assertions.*;
 @Testcontainers(disabledWithoutDocker = true)
 @SpringBootTest(
         classes = ResumeBuilderApplication.class,
-        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "jwt.secret=CareerPilotIntegrationTestSecretKey1234567890",
+                "jwt.expiration=3600000"
+        }
 )
 class ResumeIntegrationTest {
 
@@ -354,6 +360,218 @@ class ResumeIntegrationTest {
         assertEquals(HttpStatus.NOT_FOUND, finalResponse.getStatusCode());
     }
 
+    @Test
+    void shouldHandleJobDescriptionCrudAndEnforceOwnership() {
+
+        String baseUrl = "http://localhost:" + port
+                + "/api/job-descriptions";
+
+        String tokenA = registerAndLogin(
+                "jda@example.com",
+                "Job Description User A"
+        );
+
+        String tokenB = registerAndLogin(
+                "jdb@example.com",
+                "Job Description User B"
+        );
+
+        // User A creates a job description
+        ResponseEntity<JobDescriptionResponse> createResponse =
+                restTemplate.postForEntity(
+                        baseUrl,
+                        new HttpEntity<>(createJobDescriptionRequest(), headers(tokenA)),
+                        JobDescriptionResponse.class
+                );
+
+        assertEquals(HttpStatus.CREATED, createResponse.getStatusCode());
+        assertNotNull(createResponse.getBody());
+
+        Long jobDescriptionId = createResponse.getBody().getId();
+        assertNotNull(jobDescriptionId);
+
+        String resourceUrl = baseUrl + "/" + jobDescriptionId;
+
+        // User A can retrieve their job description
+        ResponseEntity<JobDescriptionResponse> getResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        JobDescriptionResponse.class
+                );
+
+        assertEquals(HttpStatus.OK, getResponse.getStatusCode());
+        assertEquals(
+                "Java Backend Developer",
+                getResponse.getBody().getTitle()
+        );
+
+        // User A can list their job descriptions
+        ResponseEntity<String> listResponse =
+                restTemplate.exchange(
+                        baseUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.OK, listResponse.getStatusCode());
+        assertTrue(listResponse.getBody().contains("Java Backend Developer"));
+
+        // User A can update their job description
+        JobDescriptionRequest updateRequest = createJobDescriptionRequest();
+        updateRequest.setTitle("Junior Spring Boot Developer");
+
+        ResponseEntity<JobDescriptionResponse> updateResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.PUT,
+                        new HttpEntity<>(updateRequest, headers(tokenA)),
+                        JobDescriptionResponse.class
+                );
+
+        assertEquals(HttpStatus.OK, updateResponse.getStatusCode());
+        assertEquals(
+                "Junior Spring Boot Developer",
+                updateResponse.getBody().getTitle()
+        );
+
+        // User B cannot retrieve User A's job description
+        ResponseEntity<String> otherUserGetResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenB)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.NOT_FOUND, otherUserGetResponse.getStatusCode());
+
+        // User B cannot update User A's job description
+        ResponseEntity<String> otherUserUpdateResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.PUT,
+                        new HttpEntity<>(
+                                createJobDescriptionRequest(),
+                                headers(tokenB)
+                        ),
+                        String.class
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                otherUserUpdateResponse.getStatusCode()
+        );
+
+        // User B cannot delete User A's job description
+        ResponseEntity<String> otherUserDeleteResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.DELETE,
+                        new HttpEntity<>(headers(tokenB)),
+                        String.class
+                );
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                otherUserDeleteResponse.getStatusCode()
+        );
+
+        // User A's job description must still exist
+        ResponseEntity<JobDescriptionResponse> ownerFinalResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        JobDescriptionResponse.class
+                );
+
+        assertEquals(HttpStatus.OK, ownerFinalResponse.getStatusCode());
+        assertEquals(
+                "Junior Spring Boot Developer",
+                ownerFinalResponse.getBody().getTitle()
+        );
+
+        // User A can delete their own job description
+        ResponseEntity<Void> deleteResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.DELETE,
+                        new HttpEntity<>(headers(tokenA)),
+                        Void.class
+                );
+
+        assertEquals(HttpStatus.NO_CONTENT, deleteResponse.getStatusCode());
+
+        // Deleted job description is no longer accessible
+        ResponseEntity<String> deletedGetResponse =
+                restTemplate.exchange(
+                        resourceUrl,
+                        HttpMethod.GET,
+                        new HttpEntity<>(headers(tokenA)),
+                        String.class
+                );
+
+        assertEquals(HttpStatus.NOT_FOUND, deletedGetResponse.getStatusCode());
+    }
+
+    @Test
+    void shouldRejectUnauthenticatedAndInvalidJobDescriptionRequests() {
+
+        String baseUrl = "http://localhost:" + port
+                + "/api/job-descriptions";
+
+        // Requests without JWT must be rejected
+        ResponseEntity<String> unauthenticatedResponse =
+                restTemplate.getForEntity(baseUrl, String.class);
+
+        assertTrue(
+                unauthenticatedResponse.getStatusCode() == HttpStatus.UNAUTHORIZED
+                        || unauthenticatedResponse.getStatusCode() == HttpStatus.FORBIDDEN,
+                "Unauthenticated requests must be rejected"
+        );
+
+        String token = registerAndLogin(
+                "jdvalidation@example.com",
+                "Job Description Validation User"
+        );
+
+        // A blank title must fail bean validation
+        JobDescriptionRequest invalidRequest = createJobDescriptionRequest();
+        invalidRequest.setTitle(" ");
+
+        ResponseEntity<String> validationResponse =
+                restTemplate.postForEntity(
+                        baseUrl,
+                        new HttpEntity<>(invalidRequest, headers(token)),
+                        String.class
+                );
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                validationResponse.getStatusCode()
+        );
+
+        assertNotNull(validationResponse.getBody());
+        assertTrue(validationResponse.getBody().contains("Validation failed"));
+        assertTrue(validationResponse.getBody().contains("title"));
+    }
+
+    private JobDescriptionRequest createJobDescriptionRequest() {
+
+        JobDescriptionRequest request = new JobDescriptionRequest();
+
+        request.setTitle("Java Backend Developer");
+        request.setCompany("Example Technologies");
+        request.setDescription(
+                "Looking for a Java developer with Spring Boot and MySQL experience."
+        );
+        request.setLocation("Hyderabad");
+
+        return request;
+    }
     private String registerAndLogin(String email, String name) {
 
         RegisterRequest registerRequest = new RegisterRequest();
@@ -417,4 +635,61 @@ class ResumeIntegrationTest {
 
         return headers;
     }
+
+    @Test
+    void shouldRejectUnauthenticatedAccessToProtectedEndpoint() {
+
+        ResponseEntity<String> response =
+                restTemplate.getForEntity(
+                        "http://localhost:" + port + "/api/resumes",
+                        String.class
+                );
+
+        assertTrue(
+                response.getStatusCode() == HttpStatus.UNAUTHORIZED
+                        || response.getStatusCode() == HttpStatus.FORBIDDEN,
+                "Protected endpoint should reject unauthenticated requests"
+        );
+    }
+
+    @Test
+    void shouldAllowUnauthenticatedAccessToActuatorHealth() {
+
+        ResponseEntity<String> response =
+                restTemplate.getForEntity(
+                        "http://localhost:" + port + "/actuator/health",
+                        String.class
+                );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("UP"));
+    }
+
+    @Test
+    void shouldAllowCorsPreflightRequests() {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setOrigin("http://localhost:3000");
+        headers.set(
+                "Access-Control-Request-Method",
+                "GET"
+        );
+
+        HttpEntity<Void> request = new HttpEntity<>(headers);
+
+        ResponseEntity<String> response =
+                restTemplate.exchange(
+                        "http://localhost:" + port + "/api/resumes",
+                        HttpMethod.OPTIONS,
+                        request,
+                        String.class
+                );
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(
+                "http://localhost:3000",
+                response.getHeaders().getAccessControlAllowOrigin()
+        );
+     }
 }

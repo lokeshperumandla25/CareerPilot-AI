@@ -73,6 +73,7 @@ public class JwtFilter extends OncePerRequestFilter {
                     jwtUtil.extractEmail(token);
 
             if (email != null
+                    && jwtUtil.validateToken(token, email)
                     && SecurityContextHolder
                     .getContext()
                     .getAuthentication() == null) {

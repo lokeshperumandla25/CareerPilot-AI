@@ -9,4 +9,8 @@ public interface AIService {
     String improveResume(String resumeText);
 
     String calculateATSScore(String resumeText);
+
+    String matchResumeToJobDescription(
+            String resumeText,
+            String jobDescriptionText);
 }

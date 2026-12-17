@@ -8,6 +8,7 @@ import {
   generateResume as generateResumeApi,
   generateCoverLetter as generateCoverLetterApi,
   analyzeResume as analyzeResumeApi,
+  improveResume as improveResumeApi,
 } from "../services/aiService";
 
 function ResumeBuilder() {
@@ -18,14 +19,19 @@ function ResumeBuilder() {
   // =========================
 
   const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    education: "",
-    skills: "",
-    experience: "",
-    projects: "",
-  });
+  name: "",
+  email: "",
+  phone: "",
+  education: "",
+  skills: "",
+  experience: "",
+  projects: "",
+  jobTitle: "",
+  companyName: "",
+  jobDescription: "",
+});
+
+
 
   const [resume, setResume] = useState("");
   const [analysis, setAnalysis] = useState("");
@@ -49,22 +55,24 @@ function ResumeBuilder() {
   // CLEAR FORM
   // =========================
 
-  const clearForm = () => {
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      education: "",
-      skills: "",
-      experience: "",
-      projects: "",
-    });
+ const clearForm = () => {
+  setForm({
+    name: "",
+    email: "",
+    phone: "",
+    education: "",
+    skills: "",
+    experience: "",
+    projects: "",
+    jobTitle: "",
+    companyName: "",
+    jobDescription: "",
+  });
 
-    setResume("");
-    setAnalysis("");
-    setCoverLetter("");
-  };
-
+  setResume("");
+  setAnalysis("");
+  setCoverLetter("");
+};
   // =========================
   // GENERATE RESUME
   // =========================
@@ -129,12 +137,13 @@ function ResumeBuilder() {
     }
   };
 
+
   // =========================
-  // GENERATE COVER LETTER
+  // IMPROVE RESUME
   // =========================
 
-  const generateCoverLetter = async () => {
-    if (!resume) {
+  const improveResume = async () => {
+    if (!resume || !resume.trim()) {
       alert("Please generate a resume first.");
       return;
     }
@@ -142,26 +151,86 @@ function ResumeBuilder() {
     setLoading(true);
 
     try {
-      const response = await generateCoverLetterApi(form);
-
-      console.log("Cover Letter Response:", response.data);
+      const response = await improveResumeApi(resume);
 
       if (response.data && response.data.content) {
-        setCoverLetter(response.data.content);
+        setResume(response.data.content);
+        setAnalysis("");
+        alert("Resume improved successfully!");
       } else {
-        alert("No cover letter was returned.");
+        alert("No improved resume content was returned.");
       }
     } catch (error) {
-      console.error("Cover letter error:", error);
+      console.error("Resume improvement error:", error);
 
       alert(
         error.response?.data?.message ||
-          "Error generating cover letter."
+          "Error improving resume. Please try again."
       );
     } finally {
       setLoading(false);
     }
   };
+
+
+  // =========================
+  // GENERATE COVER LETTER
+  // =========================
+
+ const generateCoverLetter = async () => {
+  const requiredFields = [
+    "name",
+    "email",
+    "phone",
+    "education",
+    "skills",
+    "experience",
+  ];
+
+  const missingFields = requiredFields.filter(
+    (field) => !form[field] || !form[field].trim()
+  );
+
+  if (missingFields.length > 0) {
+    alert(
+      "Please complete these candidate fields: " +
+      missingFields.join(", ")
+    );
+    return;
+  }
+
+  if (
+    !form.jobTitle.trim() &&
+    !form.companyName.trim() &&
+    !form.jobDescription.trim()
+  ) {
+    alert("Please provide at least a target job title, company name, or job description.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const response = await generateCoverLetterApi(form);
+
+    console.log("Cover Letter Response:", response.data);
+
+    if (response.data && response.data.content) {
+      setCoverLetter(response.data.content);
+    } else {
+      alert("No cover letter was returned.");
+    }
+  } catch (error) {
+    console.error("Cover letter error:", error);
+
+    alert(
+      error.response?.data?.message ||
+        "Error generating cover letter."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   // =========================
   // SAVE RESUME
@@ -465,12 +534,10 @@ function ResumeBuilder() {
               value={form.experience}
               onChange={handleChange}
             />
-
           </div>
 
           {/* PROJECTS */}
-
-          <div className="col-12 mb-4">
+            <div className="col-12 mb-4">
 
             <label className="form-label fw-semibold">
               Projects
@@ -485,6 +552,60 @@ function ResumeBuilder() {
               onChange={handleChange}
             />
 
+          </div>
+
+          {/* TARGET JOB DETAILS */}
+
+          <div className="col-12 mt-3 mb-3">
+            <hr />
+            <h4 className="text-primary fw-bold">
+              Target Job Details
+            </h4>
+            <p className="text-muted">
+              Provide the job details to generate a tailored cover letter.
+            </p>
+          </div>
+
+          <div className="col-md-6 mb-3">
+            <label className="form-label fw-semibold">
+              Target Job Title
+            </label>
+            <input
+              type="text"
+              name="jobTitle"
+              className="form-control"
+              placeholder="Example: Junior Java Developer"
+              value={form.jobTitle}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="col-md-6 mb-3">
+            <label className="form-label fw-semibold">
+              Company Name
+            </label>
+            <input
+              type="text"
+              name="companyName"
+              className="form-control"
+              placeholder="Example: Infosys"
+              value={form.companyName}
+              onChange={handleChange}
+            />
+          </div>
+
+          <div className="col-12 mb-4">
+            <label className="form-label fw-semibold">
+              Job Description
+            </label>
+            <textarea
+              name="jobDescription"
+              className="form-control"
+              rows="5"
+              placeholder="Paste the job description here..."
+              value={form.jobDescription}
+              onChange={handleChange}
+            />
           </div>
 
         </div>
@@ -561,6 +682,17 @@ function ResumeBuilder() {
               ? "Analyzing..."
               : "Analyze Resume"}
           </button>
+
+
+        <button
+          className="btn btn-primary"
+          onClick={improveResume}
+          disabled={loading || !resume}
+        >
+        <i className="bi bi-magic me-2"></i>
+          {loading ? "Processing..." : "Improve Resume"}
+        </button>
+
 
           <button
             className="btn btn-warning"
