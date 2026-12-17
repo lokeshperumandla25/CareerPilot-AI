@@ -167,5 +167,4 @@ npm run build       # frontend production build (in resume-builder-ui)
 - Email Resume Feature
 
 ## Author
-
-Manoj Panda
+Lokesh Perumandla
