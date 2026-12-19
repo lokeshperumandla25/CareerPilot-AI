@@ -21,5 +21,5 @@ server:
 
 logging:
   level:
-    com.manoj.resumebuilder: INFO
+    com.resumebuilder: INFO
     org.hibernate.SQL: WARN
