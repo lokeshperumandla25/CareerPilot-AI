@@ -1,0 +1,13 @@
+.git
+.idea
+.metadata
+.settings
+.classpath
+.project
+target/
+uploads/
+**/node_modules/
+**/build/
+**/.env
+**/.env.*
+!**/.env.example

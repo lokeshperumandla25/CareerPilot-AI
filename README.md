@@ -1,170 +1,280 @@
-﻿# AI Resume Builder
+# CareerPilot – AI Resume Builder
 
-An enterprise AI Resume Builder built with **Spring Boot 3**, **React**, **JWT authentication**,
-the **Groq** (OpenAI-compatible) LLM API, **MySQL**, **Redis** (vector store) and **Ollama** (embeddings).
-It generates ATS-friendly resumes, cover letters, ATS analysis and downloadable PDFs.
+CareerPilot is an AI-powered resume-building application built with Java 21, Spring Boot, React, and MySQL. It helps users create, manage, improve, and analyze resumes using AI.
 
 ## Features
 
-- AI-powered resume generation
-- AI cover letter generation
-- ATS score / analysis
-- Resume "improve" endpoint
-- JWT-based authentication (register / login)
-- Resume CRUD (save, list, view, edit, delete) with pagination + search
-- Resume PDF generation from Markdown
-- RAG document indexing and similarity search (Redis vector store + Ollama embeddings)
-- Swagger / OpenAPI documentation
-- Resilience4j (retry, circuit breaker, rate limiter, time limiter)
-- CORS configured for the local frontend
+- JWT-based user registration and authentication
+- Resume creation, editing, viewing, and deletion
+- PDF and DOCX resume upload and text extraction
+- Job description management
+- Resume-to-job-description matching with ATS scoring
+- AI-powered resume generation and improvement
+- AI-generated cover letters
+- Resume analysis and ATS feedback
+- PDF resume downloads
+- Owner-based data access and authorization
+- API resilience using Resilience4j
+- Dockerized backend and frontend
 
 ## Tech Stack
 
+**Backend**
 - Java 21
 - Spring Boot 3.5
-- Spring Security + JWT
-- Spring AI (OpenAI-compatible chat via Groq, Ollama embeddings, Redis vector store)
-- MySQL 8 (JPA / Hibernate)
-- Redis (optional, for RAG)
-- Ollama (optional, for RAG embeddings)
+- Spring Security and JWT
+- Spring Data JPA / Hibernate
+- Spring AI with Groq API
+- MySQL 8
 - Resilience4j
-- Springdoc (Swagger UI)
-- React 18 + Create React App, Bootstrap 5, Axios, React Markdown, React Router
-- Maven, JUnit 5, Mockito, Testcontainers
+- Apache PDFBox and Apache POI
+- Maven
+- JUnit 5, Mockito, Testcontainers
+
+**Frontend**
+- React 18
+- React Router
+- Axios
+- Bootstrap 5
+- Create React App
+
+**Deployment and Infrastructure**
+- Docker
+- Docker Compose
+- Nginx
+- Docker Hub
+
+**Optional RAG components**
+- Redis vector store
+- Ollama embeddings
+
+RAG is disabled in the current Docker Compose configuration. The main resume-building workflows do not require Redis or Ollama.
 
 ## Project Structure
 
+```text
+CareerPilot/
+├── src/
+│   ├── main/
+│   │   ├── java/com/resumebuilder/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── entity/
+│   │   │   ├── exception/
+│   │   │   ├── jwt/
+│   │   │   ├── pdf/
+│   │   │   ├── rag/
+│   │   │   ├── repository/
+│   │   │   ├── service/
+│   │   │   └── util/
+│   │   └── resources/
+│   └── test/
+├── resume-builder-ui/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   └── services/
+│   ├── Dockerfile
+│   └── nginx.conf
+├── .dockerignore
+├── .env.example
+├── Dockerfile
+├── docker-compose.yml
+└── pom.xml
 ```
-src/main/java/com/manoj/resumebuilder/
-  controller      # REST controllers (auth, resume, ai, pdf, rag, home)
-  service         # business logic (interfaces + impl)
-  repository      # Spring Data JPA repositories
-  entity          # JPA entities (User, Resume)
-  dto             # request / response DTOs
-  config          # security, request-logging filter
-  exception       # custom exceptions + global handler
-  jwt             # JWT filter + utilities
-  pdf             # PDF generation service
-  rag             # vector-store controller + service
-
-resume-builder-ui/   # React frontend (Create React App)
-```
-
-## Architecture
-
-- **Backend**: stateless REST API secured with JWT. Authentication under `/auth/*`.
-  Resume, AI and PDF endpoints under `/api/resumes/*`, `/api/ai/*`, `/pdf/*`. Swagger at `/swagger-ui.html`.
-- **Frontend**: React SPA in `resume-builder-ui/` that talks to the backend via Axios (`REACT_APP_API_URL`).
-  CORS allows `localhost:3000`-`3002` and the Vercel domain.
-- **AI**: chat requests go to an OpenAI-compatible endpoint (default the Groq API).
-  RAG uses Ollama embeddings + a Redis vector store.
 
 ## Prerequisites
 
-- Java 21 and Maven 3.9+
-- MySQL 8 running locally (default localhost:3306)
-- Node.js 18+ and npm (for the frontend)
-- Optional: Redis (vector store, used by RAG) and Ollama (embeddings for RAG)
-- Required for AI: a valid Groq API key (GROQ_API_KEY)
+For local development:
 
-> Security: all secrets are supplied through environment variables. No API keys, passwords or
-> JWT secrets are hardcoded. Treat any key previously committed to this repository as
-> compromised and revoked/rotated before you start.
+- Java 21
+- Maven 3.9+
+- Node.js and npm
+- MySQL 8
+- Groq API key for AI features
 
-## Environment Variables
+For Docker:
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| DB_URL | no | local MySQL 3306 | JDBC URL |
-| DB_USERNAME | no | root | MySQL username |
-| DB_PASSWORD | yes (local) | empty | MySQL password |
-| GROQ_API_KEY | yes (for AI) | placeholder | Groq / OpenAI API key. Do not reuse a previously committed key |
-| GROQ_BASE_URL | no | https://api.groq.com/openai | OpenAI-compatible base URL |
-| GROQ_MODEL | no | openai/gpt-oss-120b | Chat model |
-| JWT_SECRET | yes (prod) | dev placeholder | JWT signing secret, at least 32 characters |
-| JWT_EXPIRATION | no | 86400000 | Token lifetime in ms |
-| OLLAMA_BASE_URL | no | http://localhost:11434 | Ollama server (RAG embeddings) |
-| REDIS_HOST / REDIS_PORT | no | localhost / 6379 | Redis (RAG vector store) |
-| REACT_APP_API_URL | no | http://localhost:8080 | Frontend to backend base URL |
+- Docker Desktop or Docker Engine
+- Docker Compose v2
+- A MySQL database reachable by the backend
 
-A template is provided in `.env.example`.
+## Environment Configuration
 
-## Database Setup
+Create a local `.env` file using `.env.example` as a template.
 
-1. Start MySQL 8 locally (or `docker-compose up mysql`).
-2. Provide connection details via DB_URL, DB_USERNAME and DB_PASSWORD.
-   The schema/tables are created automatically by Hibernate (ddl-auto=update).
+Configure the following variables:
 
-### Redis / Ollama (optional, RAG)
+| Variable | Purpose |
+|---|---|
+| DB_URL | MySQL JDBC connection URL |
+| DB_USERNAME | MySQL username |
+| DB_PASSWORD | MySQL password |
+| JWT_SECRET | JWT signing secret (use a strong secret of at least 32 characters) |
+| JWT_EXPIRATION | JWT lifetime in milliseconds |
+| GROQ_API_KEY | Groq API key |
+| GROQ_BASE_URL | Groq OpenAI-compatible API URL |
+| GROQ_MODEL | AI chat model |
+| UPLOAD_DIR | Uploaded resume storage directory |
 
-- RAG endpoints (/api/rag/*) require Redis (vector store) and Ollama (embeddings).
-- The application boots without them; only RAG features need them at runtime,
-  and /actuator/health reports DOWN while Redis is unavailable.
+Never commit `.env` or actual API keys, database passwords, or JWT secrets.
 
-### Groq Configuration
+## Running Locally
 
-Set GROQ_API_KEY (and optionally GROQ_BASE_URL / GROQ_MODEL) to enable AI resume generation,
-cover letters, ATS analysis and resume improvement. Without a valid key the app still starts,
-but /api/ai/* returns a clean 502 error instead of crashing.
+### Backend
 
-## Running the Backend
+1. Start MySQL.
+2. Configure the database environment variables.
+3. Configure `GROQ_API_KEY` for AI functionality.
+4. Run:
 
 ```bash
-# Start MySQL and provide credentials (example for local dev)
-export DB_PASSWORD=your-local-mysql-password   # PowerShell: $env:DB_PASSWORD="..."
-export GROQ_API_KEY=your-groq-api-key          # only needed for AI features
-
 mvn spring-boot:run
 ```
 
-Server starts on http://localhost:8080.
+Backend:
 
-## Running the Frontend
+`http://localhost:8080`
+
+### Frontend
+
+Open another terminal:
 
 ```bash
 cd resume-builder-ui
 npm install
-npm start            # http://localhost:3000
+npm start
 ```
 
-## Running the Tests
+Frontend:
+
+`http://localhost:3000`
+
+The frontend development proxy forwards API requests to `http://localhost:8080`.
+
+## Docker Configuration
+
+CareerPilot provides separate Docker images for its backend and frontend.
+
+### Published Docker Hub Images
+
+**Backend**
+
+`lokeshperumandla/careerpilot-backend:1.0.0`
+
+https://hub.docker.com/r/lokeshperumandla/careerpilot-backend
+
+**Frontend**
+
+`lokeshperumandla/careerpilot-frontend:1.0.0`
+
+https://hub.docker.com/r/lokeshperumandla/careerpilot-frontend
+
+### Current Docker Compose Setup
+
+The current Compose configuration expects:
+
+- An existing Docker network named `ai-resume-builder_default`.
+- An existing MySQL container reachable as `resume_mysql:3306` on that network.
+- A configured `.env` file containing the required database, JWT, and Groq credentials.
+- For this Compose setup, set `DB_URL=jdbc:mysql://resume_mysql:3306/resume_db` because MySQL is reached through the existing Docker network.
+
+The frontend is exposed at:
+
+`http://localhost:3001`
+
+Nginx serves the React application and proxies backend requests to the Spring Boot service.
+
+Start the application:
 
 ```bash
-mvn test            # backend unit + integration tests
-npm test            # frontend tests (in resume-builder-ui)
-npm run build       # frontend production build (in resume-builder-ui)
+docker compose up -d --build
 ```
 
-> The two Testcontainers tests (ResumeIntegrationTest, ResumeRepositoryTest) require a running
-> Docker daemon. Without Docker they are skipped; with Docker they run against a real MySQL.
+Check container status:
 
-## API Documentation (Swagger)
+```bash
+docker compose ps
+```
 
-- Swagger UI: http://localhost:8080/swagger-ui.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
-- Health: http://localhost:8080/actuator/health
+View backend logs:
 
-## Main Endpoints
+```bash
+docker compose logs -f app
+```
 
-| Method | Path | Purpose |
+View frontend logs:
+
+```bash
+docker compose logs -f frontend
+```
+
+Stop the CareerPilot application containers:
+
+```bash
+docker compose down
+```
+
+This Compose configuration does not create or manage the MySQL database container. It is designed around the existing external database setup. Do not use `docker compose down -v` when working with persistent database data.
+
+## Running Tests
+
+Backend:
+
+```bash
+mvn clean test
+```
+
+Frontend production build:
+
+```bash
+cd resume-builder-ui
+npm run build
+```
+
+Backend integration tests use Testcontainers and require Docker.
+
+## API Documentation
+
+When the backend is running:
+
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+- Health: `http://localhost:8080/actuator/health`
+
+## Main API Endpoints
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| POST | /auth/register | Register a user |
-| POST | /auth/login | Log in, returns a JWT |
-| POST | /api/ai/generate | Generate a resume |
-| POST | /api/ai/cover-letter | Generate a cover letter |
-| POST | /api/ai/analyze | ATS analysis |
-| POST | /api/ai/improve | Improve a resume |
-| GET/POST/PUT/DELETE | /api/resumes | Resume CRUD + pagination/search |
-| POST | /pdf/download | Download resume as PDF |
-| GET/POST | /api/rag/* | RAG documents / similarity search (needs Redis + Ollama) |
+| POST | `/auth/register` | Register a user |
+| POST | `/auth/login` | Authenticate a user |
+| POST | `/api/ai/generate` | Generate a resume |
+| POST | `/api/ai/improve` | Improve resume content |
+| POST | `/api/ai/analyze` | Analyze resume |
+| POST | `/api/ai/cover-letter` | Generate a cover letter |
+| GET/POST/PUT/DELETE | `/api/resumes` | Manage resumes |
+| GET/POST/PUT/DELETE | `/api/uploaded-resumes` | Manage uploaded resumes |
+| GET/POST/PUT/DELETE | `/api/job-descriptions` | Manage job descriptions |
+| GET/POST | `/api/resume-matches` | Resume matching |
+| POST | `/pdf/download` | Download resume as PDF |
 
-## Future Improvements
+## Deployment Status
 
-- Resume Templates
-- AI Interview Questions
-- Cover Letter Generator
-- Cloud Deployment
-- Email Resume Feature
+- Backend Docker image: published to Docker Hub.
+- Frontend Docker image: published to Docker Hub.
+- Local Docker containers: tested.
+- Cloud deployment: pending.
+
+A cloud deployment requires a separately configured database, persistent upload storage, secure environment variables, and an appropriate public networking configuration.
+
+## Acknowledgements
+
+This project was initially based on [AI Resume Builder](https://github.com/manojpandadev-stack/ai-resume-builder).
+
+CareerPilot has since been further developed and extended with additional functionality, testing, and deployment configuration.
 
 ## Author
+
 Lokesh Perumandla
