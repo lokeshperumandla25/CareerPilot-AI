@@ -87,20 +87,20 @@ function Dashboard() {
         </button>
 
         <button
-          className="btn btn-outline-primary"
+          className="btn btn-primary"
           onClick={() => navigate("/uploaded-resumes")}
         >
           Uploaded Resumes
         </button>
 
         <button
-          className="btn btn-outline-success"
+          className="btn btn-success"
           onClick={() => navigate("/job-descriptions")}
         >
           Job Descriptions
         </button>
         <button
-          className="btn btn-outline-primary"
+          className="btn btn-primary"
           onClick={() => navigate("/resume-matching")}
         >
           AI Resume Matching
